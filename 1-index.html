@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8F5EC">
+<title>How QueueFlow works · clinic to patient, in five steps</title>
+<meta name="description" content="One clinic's full journey through QueueFlow: they buy, they pay, they get their links, a patient arrives, and the patient watches the queue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#F8F5EC;
+    --paper:#FCFAF3;
+    --forest:#234B3C;
+    --forest-deep:#1A3A2E;
+    --sand:#E9DFCC;
+    --sand-soft:#F1EADC;
+    --sage:#A9B9A4;
+    --ink:#292D29;
+    --ink-60:rgba(41,45,41,.62);
+    --ink-40:rgba(41,45,41,.40);
+    --terra:#C47E61;
+    --hair:rgba(41,45,41,.14);
+    --serif:'DM Serif Display',Georgia,'Times New Roman',serif;
+    --sans:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16.5px;
+    line-height:1.62;
+    font-weight:400;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{
+    max-width:600px;
+    margin:0 auto;
+    padding:0 22px calc(64px + env(safe-area-inset-bottom));
+  }
+  p{margin:0}
+  h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+  .eyebrow{
+    font-size:11.5px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    font-weight:600;
+    color:var(--terra);
+  }
+  .lede{font-size:17px;line-height:1.6;color:var(--ink-60)}
+  .note{
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--ink-60);
+    margin-top:14px;
+    padding-left:14px;
+    border-left:2px solid var(--sand);
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:12px;
+    padding:calc(20px + env(safe-area-inset-top)) 0 16px;
+    border-bottom:1px solid var(--hair);
+  }
+  .mark{
+    font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--forest);
+  }
+  .mark span{color:var(--terra)}
+  .topbar .tiny{font-size:12px;letter-spacing:.04em;color:var(--ink-40)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:38px 0 34px}
+  .hero h1{
+    font-size:clamp(34px,9.4vw,46px);
+    line-height:1.06;
+    margin:16px 0 18px;
+    max-width:15ch;
+  }
+  .hero h1 em{font-style:italic;color:var(--forest)}
+  .hero .lede{max-width:32ch}
+
+  /* ---------- sender ---------- */
+  .sender{
+    background:var(--forest);
+    color:#F3EFE4;
+    border-radius:26px;
+    padding:30px 24px 26px;
+    margin:8px 0 10px;
+    overflow:hidden;
+  }
+  .sender .eyebrow{color:var(--sage)}
+  .sender h2{font-size:29px;line-height:1.12;margin:12px 0 12px;color:#FBF8F0}
+  .sender p{font-size:15.5px;line-height:1.6;color:rgba(243,239,228,.78)}
+  .sender .note{border-left-color:rgba(169,185,164,.45);color:rgba(243,239,228,.62)}
+
+  .senderflow{margin:24px 0 6px}
+  .sendersim{
+    display:flex;align-items:center;gap:11px;
+    background:rgba(248,245,236,.10);
+    border:1px solid rgba(233,223,204,.28);
+    border-radius:14px;
+    padding:11px 13px;
+  }
+  .simicon{
+    width:30px;height:30px;flex:0 0 30px;border-radius:9px;
+    background:var(--sage);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .simicon svg{display:block}
+  .sendersim .who{font-size:14.5px;font-weight:700;color:#FBF8F0;line-height:1.25}
+  .sendersim .what{font-size:12px;color:rgba(243,239,228,.62);line-height:1.3}
+
+  .fanout{
+    display:flex;flex-direction:column;gap:9px;
+    margin:14px 0 0 14px;
+    padding-left:20px;
+    border-left:1px dashed rgba(233,223,204,.35);
+  }
+  .bub{
+    background:rgba(248,245,236,.94);
+    color:var(--ink);
+    border-radius:12px 12px 12px 4px;
+    padding:9px 12px;
+    font-size:13.5px;
+    line-height:1.45;
+    max-width:100%;
+  }
+  .bub b{font-weight:700;color:var(--forest)}
+  .bub .link{display:block;font-size:12px;color:var(--ink-40);margin-top:3px}
+
+  /* ---------- section head ---------- */
+  .sectionhead{padding:44px 0 4px}
+  .sectionhead h2{font-size:29px;line-height:1.14;margin-top:10px}
+
+  /* ---------- stages ---------- */
+  .stage{
+    padding:34px 0 6px;
+    border-top:1px solid var(--hair);
+    margin-top:34px;
+  }
+  .stage:first-of-type{margin-top:26px}
+  .stepnum{
+    font-family:var(--serif);
+    font-size:15px;
+    letter-spacing:.1em;
+    color:var(--terra);
+    display:flex;align-items:center;gap:10px;
+  }
+  .stepnum::after{content:"";height:1px;flex:1;background:var(--hair)}
+  .stage h3{
+    font-size:27px;
+    line-height:1.12;
+    margin:12px 0 10px;
+  }
+  .stage .line{font-size:16.5px;line-height:1.6;color:var(--ink-60)}
+
+  /* ---------- panel ---------- */
+  .panel{
+    background:var(--paper);
+    border:1px solid var(--sand);
+    border-radius:var(--r);
+    padding:18px;
+    margin-top:20px;
+  }
+  .panel.sand{background:var(--sand-soft);border-color:rgba(41,45,41,.08)}
+  .panel.dark{background:var(--forest);border-color:var(--forest-deep);color:#F3EFE4}
+  .panel-label{
+    font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    font-weight:700;color:var(--ink-40);margin-bottom:12px;
+  }
+  .panel.dark .panel-label{color:rgba(243,239,228,.55)}
+
+  /* phone frame */
+  .phone{
+    background:#fff;
+    border:1px solid rgba(41,45,41,.16);
+    border-radius:20px;
+    padding:12px 12px 14px;
+    box-shadow:0 10px 24px -18px rgba(41,45,41,.5);
+  }
+  .phone .bar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:9px;margin-bottom:11px;
+    border-bottom:1px solid rgba(41,45,41,.09);
+    font-size:11px;color:var(--ink-40);letter-spacing:.02em;
+  }
+  .phone .bar b{font-size:12.5px;color:var(--forest);font-weight:700;letter-spacing:.02em}
+
+  .field{
+    border:1px solid rgba(41,45,41,.16);
+    border-radius:9px;
+    padding:8px 10px;
+    font-size:12.5px;
+    color:var(--ink-60);
+    margin-bottom:7px;
+    background:#fff;
+  }
+  .field.ghost{color:var(--ink-40);border-style:dashed}
+  .plans{display:flex;gap:6px;margin-bottom:11px}
+  .plan{
+    flex:1;text-align:center;
+    border:1px solid rgba(41,45,41,.16);
+    border-radius:9px;
+    padding:7px 2px;
+    font-size:11px;
+    font-weight:600;
+    color:var(--ink-60);
+    line-height:1.25;
+  }
+  .plan.on{background:var(--forest);border-color:var(--forest);color:#F6F2E7}
+  .plan i{display:block;font-style:normal;font-size:10px;font-weight:500;opacity:.75;margin-top:2px}
+  .btn{
+    display:block;text-align:center;
+    background:var(--forest);
+    color:#F7F3E8;
+    border-radius:9px;
+    padding:9px 10px;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.02em;
+    margin-top:10px;
+  }
+  .btn.terra{background:var(--terra)}
+  .btn.outline{background:transparent;color:var(--forest);border:1px solid rgba(35,75,60,.4)}
+
+  .arrow{
+    display:flex;align-items:center;gap:9px;
+    margin:14px 0;
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;
+    color:var(--terra);
+  }
+  .arrow::before{
+    content:"";width:1px;height:18px;background:var(--terra);margin-left:11px;
+    order:-1;
+  }
+  .arrow .chev{order:-1;margin-left:0}
+
+  /* admin row */
+  .adminrow{
+    display:flex;align-items:center;gap:11px;
+    background:#fff;border:1px solid rgba(41,45,41,.12);border-radius:12px;
+    padding:10px 12px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--sage);flex:0 0 7px}
+  .dot.hot{background:var(--terra)}
+  .adminrow .t{font-size:13px;font-weight:700;line-height:1.3}
+  .adminrow .s{font-size:11.5px;color:var(--ink-40);line-height:1.3}
+
+  /* QR */
+  .qrbox{display:flex;gap:14px;align-items:center}
+  .qr{
+    width:96px;height:96px;flex:0 0 96px;
+    background:#fff;border:1px solid rgba(41,45,41,.16);border-radius:10px;
+    padding:7px;
+  }
+  .qr svg{display:block;width:100%;height:100%}
+  .qrside{font-size:12.5px;line-height:1.5;color:var(--ink-60)}
+  .qrside b{color:var(--ink);font-weight:700}
+  .paidtag{
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(35,75,60,.10);
+    color:var(--forest);
+    border-radius:999px;
+    padding:4px 10px;
+    font-size:11.5px;font-weight:700;
+    margin-top:8px;
+  }
+
+  /* whatsapp handover */
+  .wa{background:#EDEAE0;border-radius:14px;padding:12px;border:1px solid rgba(41,45,41,.08)}
+  .wahead{
+    display:flex;align-items:center;gap:9px;
+    padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid rgba(41,45,41,.1);
+  }
+  .wavatar{
+    width:26px;height:26px;border-radius:50%;flex:0 0 26px;
+    background:var(--forest);color:#EFE9D9;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;letter-spacing:.02em;
+  }
+  .wahead .n{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--ink)}
+  .wahead .c{font-size:10.5px;color:var(--ink-40);line-height:1.2}
+  .wabub{
+    background:#fff;border-radius:3px 12px 12px 12px;padding:10px 12px;
+    font-size:12.5px;line-height:1.55;color:var(--ink);
+    box-shadow:0 1px 2px rgba(41,45,41,.08);
+  }
+  .wabub .kv{display:block;margin-top:6px}
+  .wabub .k{color:var(--ink-40);font-size:11.5px}
+  .wabub code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:11.5px;background:var(--sand-soft);border-radius:4px;padding:1px 4px;color:var(--forest);
+  }
+  .clock{
+    display:inline-flex;align-items:center;gap:6px;margin-top:11px;
+    font-size:11.5px;font-weight:700;color:var(--forest);letter-spacing:.03em;
+  }
+
+  /* reception add */
+  .addrow{display:flex;gap:7px}
+  .addrow .field{flex:1;margin-bottom:0}
+  .tokenchip{
+    display:inline-flex;align-items:baseline;gap:7px;
+    background:var(--forest);color:#F7F3E8;border-radius:11px;
+    padding:8px 13px;margin-top:12px;
+  }
+  .tokenchip .lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+  .tokenchip .val{font-family:var(--serif);font-size:20px;line-height:1}
+  .api{
+    margin-top:14px;
+    border:1px dashed rgba(233,223,204,.4);
+    border-radius:12px;
+    padding:11px 13px;
+  }
+  .api .t{font-size:12px;font-weight:700;letter-spacing:.02em;color:#FBF8F0}
+  .api .s{font-size:11.5px;color:rgba(243,239,228,.62);margin-top:2px}
+
+  /* patient page */
+  .patient{background:#fff;border:1px solid rgba(41,45,41,.16);border-radius:18px;padding:15px}
+  .patient .clinic{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:11px;border-bottom:1px solid rgba(41,45,41,.09);
+  }
+  .patient .clinic .nm{font-size:12.5px;font-weight:700;color:var(--forest)}
+  .pill{
+    font-size:10.5px;font-weight:700;letter-spacing:.04em;
+    background:rgba(169,185,164,.32);color:var(--forest);
+    border-radius:999px;padding:3px 9px;
+  }
+  .nowrow{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    margin:13px 0 2px;
+  }
+  .nowrow .lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-40);font-weight:700}
+  .nowrow .big{font-family:var(--serif);font-size:34px;line-height:.95;color:var(--forest)}
+  .livedot{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--forest);
+    padding-bottom:4px;
+  }
+  .livedot span{width:6px;height:6px;border-radius:50%;background:var(--terra);display:inline-block}
+  .mytoken{
+    margin-top:13px;background:var(--sand-soft);border-radius:12px;padding:12px 14px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .mytoken .l{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-40);font-weight:700}
+  .mytoken .v{font-family:var(--serif);font-size:29px;line-height:1.05;color:var(--ink)}
+  .stats{display:flex;gap:18px;margin-top:13px;padding-top:12px;border-top:1px solid rgba(41,45,41,.09)}
+  .addedline{
+    margin-top:13px;padding-top:12px;border-top:1px solid rgba(41,45,41,.09);
+    font-size:11.5px;letter-spacing:.02em;color:var(--ink-40);
+  }
+  .stat .n{font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
+  .stat .k{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-40)}
+
+  /* money */
+  .money{margin-top:52px;background:var(--sand-soft);border:1px solid var(--sand);border-radius:26px;padding:28px 22px 24px}
+  .money h2{font-size:28px;line-height:1.14;margin:11px 0 18px}
+  .mrow{
+    display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+    padding:11px 0;border-bottom:1px solid rgba(41,45,41,.1);
+  }
+  .mrow:last-of-type{border-bottom:0}
+  .mrow .k{font-size:14px;font-weight:600;color:var(--ink)}
+  .mrow .k small{display:block;font-size:11.5px;font-weight:400;color:var(--ink-40);letter-spacing:.02em}
+  .mrow .v{font-family:var(--serif);font-size:19px;color:var(--forest);white-space:nowrap}
+  .subhead{
+    font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;
+    color:var(--terra);margin:22px 0 2px;
+  }
+  .subhead:first-of-type{margin-top:0}
+  .moneyfoot{font-size:13px;line-height:1.6;color:var(--ink-60);margin-top:16px}
+
+  footer{
+    margin-top:46px;padding-top:20px;border-top:1px solid var(--hair);
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    font-size:12px;color:var(--ink-40);
+  }
+  footer .mark{font-size:11.5px}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="mark">Queue<span>Flow</span></div>
+    <div class="tiny">Clinic → patient</div>
+  </div>
+
+  <header class="hero">
+    <div class="eyebrow">The whole flow</div>
+    <h1>From a clinic finding you to a patient watching their token.</h1>
+    <p class="lede">Five steps. The clinic never sets up an API, and the patient installs nothing.</p>
+  </header>
+
+  <!-- SENDER -->
+  <section class="sender">
+    <div class="eyebrow">The sender</div>
+    <h2>One number for every clinic.</h2>
+    <p>You register one SIM on Meta's WhatsApp API and name it QueueFlow Clinic. Every clinic's messages leave from that number. The clinic's name sits inside the text, so the patient knows who it is about.</p>
+
+    <div class="senderflow">
+      <div class="sendersim">
+        <div class="simicon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="6" y="2" width="12" height="20" rx="3" stroke="#1A3A2E" stroke-width="2"/>
+            <circle cx="12" cy="18" r="1.2" fill="#1A3A2E"/>
+          </svg>
+        </div>
+        <div>
+          <div class="who">QueueFlow Clinic</div>
+          <div class="what">Your one Meta sender</div>
+        </div>
+      </div>
+      <div class="fanout">
+        <div class="bub"><b>Sunrise Clinic:</b> your token is Q28.<span class="link">Patient sees sender: QueueFlow Clinic</span></div>
+        <div class="bub"><b>Karuna Clinic:</b> your token is A11.<span class="link">Patient sees sender: QueueFlow Clinic</span></div>
+        <div class="bub"><b>Al-Noor Clinic:</b> your token is 07.<span class="link">Patient sees sender: QueueFlow Clinic</span></div>
+      </div>
+    </div>
+    <p class="note">A clinic that insists on its own number gets its own Meta account, and pays Meta itself.</p>
+  </section>
+
+  <!-- 01 -->
+  <section class="stage">
+    <div class="stepnum">01</div>
+    <h3>A clinic finds you</h3>
+    <p class="line">They open the sales page, pick a plan, and leave four details: clinic name, owner name, phone, email.</p>
+
+    <div class="panel">
+      <div class="panel-label">Sales page</div>
+      <div class="phone">
+        <div class="bar"><b>QueueFlow</b><span>Get started</span></div>
+        <div class="plans">
+          <div class="plan">Basic<i>₹2,999</i></div>
+          <div class="plan on">Pro<i>₹5,999</i></div>
+          <div class="plan">Ultra<i>₹7,999</i></div>
+        </div>
+        <div class="field">Clinic name — Sunrise Clinic</div>
+        <div class="field">Owner name — Dr. Naik</div>
+        <div class="field">Phone — 98450 12345</div>
+        <div class="field">Email — sunrise@clinic.in</div>
+        <div class="btn">Continue to payment</div>
+      </div>
+
+      <div class="arrow"><svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0v7M1.5 4.5L5 8l3.5-3.5" stroke="#C47E61" stroke-width="1.4" fill="none"/></svg>Lands in your Super Admin</div>
+
+      <div class="adminrow">
+        <span class="dot hot"></span>
+        <div>
+          <div class="t">Sunrise Clinic · new request</div>
+          <div class="s">Dr. Naik · 98450 12345 · Pro · just now</div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Their details are in your Super Admin before you do anything else.</p>
+  </section>
+
+  <!-- 02 -->
+  <section class="stage">
+    <div class="stepnum">02</div>
+    <h3>They pay</h3>
+    <p class="line">Your UPI QR, their payment, then they tap "I have paid" with the reference number.</p>
+
+    <div class="panel sand">
+      <div class="panel-label">Clinic side</div>
+      <div class="qrbox">
+        <div class="qr" id="qr"></div>
+        <div class="qrside">
+          <b>Scan and pay ₹5,999</b><br>
+          QueueFlow UPI · one month of Pro
+        </div>
+      </div>
+      <div class="field ghost" style="margin-top:14px">Payment reference — 4318 2290 7741</div>
+      <div class="btn terra">I have paid</div>
+
+      <div class="arrow"><svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0v7M1.5 4.5L5 8l3.5-3.5" stroke="#C47E61" stroke-width="1.4" fill="none"/></svg>You check your bank</div>
+
+      <div class="adminrow">
+        <span class="dot"></span>
+        <div>
+          <div class="t">₹5,999 received · Sunrise Clinic</div>
+          <div class="s">Ref 4318 2290 7741 · matches</div>
+        </div>
+      </div>
+      <div class="btn">Payment received</div>
+      <div class="paidtag">
+        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6.5l3 3 6-7" stroke="#234B3C" stroke-width="1.8" fill="none"/></svg>
+        Clinic marked as paid
+      </div>
+    </div>
+    <p class="note">Nothing is created until you tap that. No money, no clinic.</p>
+  </section>
+
+  <!-- 03 -->
+  <section class="stage">
+    <div class="stepnum">03</div>
+    <h3>They get it</h3>
+    <p class="line">Their space and login are created, and a WhatsApp message opens ready to send with both links and the first password.</p>
+
+    <div class="panel">
+      <div class="panel-label">Handover message</div>
+      <div class="wa">
+        <div class="wahead">
+          <div class="wavatar">QC</div>
+          <div>
+            <div class="n">QueueFlow Clinic</div>
+            <div class="c">to Dr. Naik</div>
+          </div>
+        </div>
+        <div class="wabub">
+          Sunrise Clinic is ready.
+          <span class="kv"><span class="k">Reception link</span><br><code>queueflow.app/sunrise</code></span>
+          <span class="kv"><span class="k">Patient link</span><br><code>queueflow.app/q/28</code></span>
+          <span class="kv"><span class="k">Login email</span><br><code>sunrise@clinic.in</code></span>
+          <span class="kv"><span class="k">First password</span><br><code>Sunrise#4821</code></span>
+        </div>
+      </div>
+      <div class="clock">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" stroke="#234B3C" stroke-width="1.2" fill="none"/><path d="M6 3.2V6l2 1.4" stroke="#234B3C" stroke-width="1.2" fill="none"/></svg>
+        About ten minutes of handover
+      </div>
+    </div>
+    <p class="note">Each clinic gets its own address and its own login. The receptionist signs in once on the clinic phone; after that it is just the PIN.</p>
+  </section>
+
+  <!-- 04 -->
+  <section class="stage">
+    <div class="stepnum">04</div>
+    <h3>A patient arrives</h3>
+    <p class="line">Reception types the name and mobile and adds them. A token is made, and one WhatsApp goes out by itself.</p>
+
+    <div class="panel">
+      <div class="panel-label">Reception, 9:42 am</div>
+      <div class="phone">
+        <div class="bar"><b>Sunrise Clinic</b><span>Reception</span></div>
+        <div class="addrow">
+          <div class="field">Ramesh</div>
+          <div class="field">98450 12345</div>
+        </div>
+        <div class="btn">Add patient</div>
+        <div class="tokenchip"><span class="lbl">Token</span><span class="val">Q28</span></div>
+      </div>
+
+      <div class="arrow"><svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0v7M1.5 4.5L5 8l3.5-3.5" stroke="#C47E61" stroke-width="1.4" fill="none"/></svg>Sent by your number</div>
+
+      <div class="panel dark" style="margin-top:0">
+        <div class="api">
+          <div class="t">Meta WhatsApp Cloud API</div>
+          <div class="s">One template message · from QueueFlow Clinic</div>
+        </div>
+      </div>
+
+      <div class="wa" style="margin-top:14px">
+        <div class="wahead">
+          <div class="wavatar">QC</div>
+          <div>
+            <div class="n">QueueFlow Clinic</div>
+            <div class="c">on Ramesh's phone</div>
+          </div>
+        </div>
+        <div class="wabub">
+          <b>Sunrise Clinic:</b> your token is Q28. Watch the queue live:
+          <span class="kv"><code>queueflow.app/q/28</code></span>
+        </div>
+      </div>
+    </div>
+    <p class="note">No tap from the receptionist after "Add patient". The message is sent through your Meta number.</p>
+  </section>
+
+  <!-- 05 -->
+  <section class="stage">
+    <div class="stepnum">05</div>
+    <h3>The patient sees the queue</h3>
+    <p class="line">They open the link and see the token being served now, how many are ahead, the rough wait, and the doctor's status.</p>
+
+    <div class="panel">
+      <div class="panel-label">Patient page</div>
+      <div class="patient">
+        <div class="clinic">
+          <div class="nm">Sunrise Clinic</div>
+          <div class="pill">Doctor in OPD</div>
+        </div>
+        <div class="nowrow">
+          <div>
+            <div class="lbl">Now serving</div>
+            <div class="big">Q27</div>
+          </div>
+          <div class="livedot"><span></span>updating live</div>
+        </div>
+        <div class="mytoken">
+          <div>
+            <div class="l">Your token</div>
+            <div class="v">Q28</div>
+          </div>
+          <div class="stat" style="text-align:right">
+            <div class="n">1 ahead</div>
+            <div class="k">about 5 min</div>
+          </div>
+        </div>
+        <div class="addedline">Added at 9:42 am. Nothing to refresh.</div>
+      </div>
+    </div>
+    <p class="note">It updates on its own. No app, nothing to install, nothing to refresh.</p>
+  </section>
+
+  <!-- MONEY -->
+  <section class="money">
+    <div class="eyebrow">The money</div>
+    <h2>What comes in, what Meta takes.</h2>
+
+    <div class="subhead">The clinic pays you</div>
+    <div class="mrow"><div class="k">Basic<small>board, patient page, one login</small></div><div class="v">₹2,999</div></div>
+    <div class="mrow"><div class="k">Pro<small>reports, more doctors, daily summary</small></div><div class="v">₹5,999</div></div>
+    <div class="mrow"><div class="k">Ultra<small>own domain, branding, branches</small></div><div class="v">₹7,999</div></div>
+    <p class="moneyfoot">Per month. Yearly is ten months' price for twelve.</p>
+
+    <div class="subhead">Meta costs you</div>
+    <div class="mrow"><div class="k">Per message<small>with GST</small></div><div class="v">₹0.136</div></div>
+    <div class="mrow"><div class="k">One clinic, 100 patients a day<small>one message each, about 3,000 a month</small></div><div class="v">≈ ₹400</div></div>
+    <p class="moneyfoot">So a Basic clinic at 100 a day brings ₹2,999 and costs you about ₹400 in Meta messages. Firebase and hosting are still on the free plan at this size.</p>
+  </section>
+
+  <footer>
+    <div class="mark">Queue<span>Flow</span></div>
+    <div>One page, five steps.</div>
+  </footer>
+
+</div>
+
+<script>
+  // decorative QR: deterministic module pattern, no external request
+  (function () {
+    var size = 21, cell = 4, pad = 0, s = '', seed = 20261215;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function finder(x, y) {
+      for (var i = 0; i < 7; i++) for (var j = 0; j < 7; j++) {
+        var edge = (i === 0 || i === 6 || j === 0 || j === 6);
+        var core = (i >= 2 && i <= 4 && j >= 2 && j <= 4);
+        if (edge || core) s += '<rect x="' + (x + j) + '" y="' + (y + i) + '" width="1" height="1"/>';
+      }
+    }
+    function inFinder(x, y) {
+      return (x < 8 && y < 8) || (x > size - 9 && y < 8) || (x < 8 && y > size - 9);
+    }
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+      if (inFinder(x, y)) continue;
+      if (rnd() > 0.55) s += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+    }
+    finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+    var el = document.getElementById('qr');
+    if (el) el.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" fill="#234B3C" shape-rendering="crispEdges" aria-hidden="true">' + s + '</svg>';
+  })();
+</script>
+</body>
+</html>
